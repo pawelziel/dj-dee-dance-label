@@ -9,5 +9,16 @@
     "audio_provider": "procedural",
     "visual_provider": "procedural-neon",
     "youtube_video_id": "V4NQI90cneM"
+  },
+  {
+    "timestamp_utc": "2026-12-28T19:36:10.326954+00:00",
+    "title": "Chasing Starlight",
+    "subgenre": "Uplifting Hands-Up",
+    "bpm": 133,
+    "key_signature": "D minor",
+    "mood": "euphoric high-energy",
+    "audio_provider": "procedural",
+    "visual_provider": "procedural-neon",
+    "youtube_video_id": "ICnAR7hDLEY"
   }
 ]
