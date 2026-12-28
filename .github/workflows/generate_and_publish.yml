@@ -1,0 +1,114 @@
+name: Autonomous Dance/EDM Label (4x daily)
+
+on:
+  schedule:
+    # Runs 4 times a day: 00:15, 06:15, 12:15, 18:15 UTC
+    # (off-the-hour to avoid GitHub Actions top-of-hour queue congestion)
+    - cron: "15 0,6,12,18 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Generate track & video without uploading to YouTube"
+        required: false
+        type: boolean
+        default: true
+      duration:
+        description: "Target track duration in seconds (30-180)"
+        required: false
+        type: string
+        default: "120"
+      providers:
+        description: "Music provider order (comma-separated)"
+        required: false
+        type: string
+        default: "custom,acestep,diffrhythm,procedural"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dj-dee-dance-label-publish
+  cancel-in-progress: false
+
+jobs:
+  produce-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install FFmpeg & fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Produce track, music video & publish to YouTube
+        env:
+          # Google Gemini API (Free Tier)
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_FALLBACK_MODEL: ${{ vars.GEMINI_FALLBACK_MODEL || 'gemini-3.8-flash' }}
+
+          # Cloudflare Workers AI (Free 10,000 neurons/day)
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          NUM_VIDEO_SCENES: ${{ vars.NUM_VIDEO_SCENES || '6' }}
+
+          # Optional Music API / Hugging Face Token
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          CUSTOM_MUSIC_API_URL: ${{ secrets.CUSTOM_MUSIC_API_URL }}
+          CUSTOM_MUSIC_API_TOKEN: ${{ secrets.CUSTOM_MUSIC_API_TOKEN }}
+          MUSIC_PROVIDERS: ${{ inputs.providers || vars.MUSIC_PROVIDERS || 'custom,acestep,diffrhythm,procedural' }}
+          TARGET_DURATION_SECONDS: ${{ inputs.duration || vars.TARGET_DURATION_SECONDS || '120' }}
+          BPM_MIN: ${{ vars.BPM_MIN || '130' }}
+          BPM_MAX: ${{ vars.BPM_MAX || '150' }}
+
+          # YouTube Data API v3 OAuth (Free quota: 100 uploads/day)
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_PRIVACY_STATUS: ${{ vars.YOUTUBE_PRIVACY_STATUS || 'public' }}
+          YOUTUBE_CHANNEL_HANDLE: ${{ vars.YOUTUBE_CHANNEL_HANDLE || '@DjDeeDance' }}
+
+          # Dry-run control (schedule always publishes; manual dispatch defaults to dry_run=true)
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+        run: |
+          python -m src.main
+
+      - name: Commit updated release history
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.dry_run }}
+        run: |
+          if [ -f state/history.json ] && ! git diff --quiet state/history.json; then
+            git config user.name "dj-dee-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add state/history.json
+            git commit -m "chore(history): record new @DjDeeDance release [skip ci]"
+            git pull --rebase origin "${GITHUB_REF_NAME}" || true
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Upload release artifact (retention 3 days)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ github.run_id }}
+          path: |
+            output/*/blueprint.json
+            output/*/report.json
+            output/*/thumbnail.jpg
+            output/*/music_video.mp4
+          retention-days: 3
+          if-no-files-found: ignore
