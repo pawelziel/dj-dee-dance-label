@@ -42,5 +42,16 @@
     "audio_provider": "procedural",
     "visual_provider": "procedural-neon",
     "youtube_video_id": "862WBEUPYJc"
+  },
+  {
+    "timestamp_utc": "2026-12-28T21:15:24.384541+00:00",
+    "title": "Prismatic Sky",
+    "subgenre": "Festival EDM",
+    "bpm": 133,
+    "key_signature": "A major",
+    "mood": "euphoric, high-energy, transcendent",
+    "audio_provider": "procedural",
+    "visual_provider": "procedural-neon",
+    "youtube_video_id": "zAy7dwO4D1w"
   }
 ]
