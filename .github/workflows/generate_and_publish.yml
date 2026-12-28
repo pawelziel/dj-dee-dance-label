@@ -4,19 +4,19 @@ on:
   schedule:
     # Runs 4 times a day: 00:15, 06:15, 12:15, 18:15 UTC
     # (off-the-hour to avoid GitHub Actions top-of-hour queue congestion)
-    - cron: "15 0,6,12,18 * * *"
+    - cron: "*/10 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:
         description: "Generate track & video without uploading to YouTube"
         required: false
         type: boolean
-        default: true
+        default: false
       duration:
-        description: "Target track duration in seconds (30-180)"
+        description: "Target track duration in seconds (200-300)"
         required: false
         type: string
-        default: "120"
+        default: "220"
       providers:
         description: "Music provider order (comma-separated)"
         required: false
