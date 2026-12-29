@@ -53,5 +53,16 @@
     "audio_provider": "procedural",
     "visual_provider": "procedural-neon",
     "youtube_video_id": "zAy7dwO4D1w"
+  },
+  {
+    "timestamp_utc": "2026-12-29T07:07:45.836267+00:00",
+    "title": "Electric Pulse Rush",
+    "subgenre": "Electro Pop Dance",
+    "bpm": 148,
+    "key_signature": "C minor",
+    "mood": "euphoric, high-energy, electrifying",
+    "audio_provider": "procedural",
+    "visual_provider": "procedural-neon",
+    "youtube_video_id": "e1aKa1p6f5o"
   }
 ]
