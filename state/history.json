@@ -86,5 +86,16 @@
     "audio_provider": "procedural",
     "visual_provider": "procedural-neon",
     "youtube_video_id": "z2FnNjltOhY"
+  },
+  {
+    "timestamp_utc": "2026-12-30T14:17:21.100876+00:00",
+    "title": "Midnight Velocity",
+    "subgenre": "Big Room House",
+    "bpm": 135,
+    "key_signature": "G minor",
+    "mood": "euphoric high-energy",
+    "audio_provider": "procedural",
+    "visual_provider": "procedural-neon",
+    "youtube_video_id": "sg5zMeAvZ_U"
   }
 ]
