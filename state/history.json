@@ -97,5 +97,16 @@
     "audio_provider": "procedural",
     "visual_provider": "procedural-neon",
     "youtube_video_id": "sg5zMeAvZ_U"
+  },
+  {
+    "timestamp_utc": "2026-12-30T14:42:50.747354+00:00",
+    "title": "Zero Gravity Drop",
+    "subgenre": "Future Rave",
+    "bpm": 143,
+    "key_signature": "C major",
+    "mood": "euphoric high-energy",
+    "audio_provider": "procedural",
+    "visual_provider": "procedural-neon",
+    "youtube_video_id": "jTODZuVNDQ0"
   }
 ]
