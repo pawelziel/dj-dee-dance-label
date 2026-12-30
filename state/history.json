@@ -108,5 +108,16 @@
     "audio_provider": "procedural",
     "visual_provider": "procedural-neon",
     "youtube_video_id": "jTODZuVNDQ0"
+  },
+  {
+    "timestamp_utc": "2026-12-30T23:56:33.636548+00:00",
+    "title": "Afterglow Horizon",
+    "subgenre": "Electro Pop Dance",
+    "bpm": 133,
+    "key_signature": "E minor",
+    "mood": "euphoric high-energy",
+    "audio_provider": "procedural",
+    "visual_provider": "procedural-neon",
+    "youtube_video_id": "_s--juDzeos"
   }
 ]
