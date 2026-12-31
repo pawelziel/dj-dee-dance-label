@@ -152,5 +152,16 @@
     "audio_provider": "procedural",
     "visual_provider": "procedural-neon",
     "youtube_video_id": "Qp78Oyl_L4o"
+  },
+  {
+    "timestamp_utc": "2026-12-31T20:05:52.412168+00:00",
+    "title": "Summit of Light",
+    "subgenre": "Festival EDM",
+    "bpm": 140,
+    "key_signature": "A major",
+    "mood": "euphoric, triumphant, high-energy",
+    "audio_provider": "procedural",
+    "visual_provider": "procedural-neon",
+    "youtube_video_id": "mcCysMxnEvw"
   }
 ]
