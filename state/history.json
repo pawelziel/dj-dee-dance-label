@@ -141,5 +141,16 @@
     "audio_provider": "procedural",
     "visual_provider": "procedural-neon",
     "youtube_video_id": "8EzpDM0WxHA"
+  },
+  {
+    "timestamp_utc": "2026-12-31T13:05:00.572760+00:00",
+    "title": "Break The Silence",
+    "subgenre": "Trance Anthem",
+    "bpm": 143,
+    "key_signature": "C minor",
+    "mood": "euphoric high-energy",
+    "audio_provider": "procedural",
+    "visual_provider": "procedural-neon",
+    "youtube_video_id": "Qp78Oyl_L4o"
   }
 ]
