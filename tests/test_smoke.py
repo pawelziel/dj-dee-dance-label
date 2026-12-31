@@ -8,11 +8,16 @@ from pathlib import Path
 from src.audio_analysis import analyze_audio, build_lyric_timeline, format_lyrics_as_lrc, parse_lrc
 from src.config import Config
 from src.lyrics_planner import _build_prompt, plan_track
-from src.music_generator import _generate_procedural_edm
+from src.music_generator import (
+    _build_acestep_v15_args,
+    _build_diffrhythm_args,
+    _extract_literal_choices,
+    _generate_procedural_edm,
+)
 from src.prompts import load_prompts, render_template
 from src.state import HistoryStore
 from src.video_renderer import render_music_video, render_thumbnail
-from src.visual_generator import _format_flux_prompt, generate_scenes
+from src.visual_generator import _build_cloudflare_payload, _format_flux_prompt, generate_scenes
 from src.youtube_uploader import build_youtube_title
 
 
@@ -21,6 +26,56 @@ def test_config_and_bpm_bounds() -> None:
     assert 130 <= cfg.bpm_min <= cfg.bpm_max <= 165
     assert cfg.youtube_category_id == "10"
     assert cfg.prompts_file == Path("config/prompts.yaml")
+
+
+def test_cloudflare_flux_payload_strict_schema() -> None:
+    long_prompt = "x" * 2500
+    payload = _build_cloudflare_payload(long_prompt, steps=4)
+    assert set(payload.keys()) == {"prompt", "steps"}
+    assert "seed" not in payload
+    assert len(payload["prompt"]) == 2048
+    assert payload["steps"] == 4
+    assert _build_cloudflare_payload("neon club", steps=99)["steps"] == 8
+    assert _build_cloudflare_payload("neon club", steps=0)["steps"] == 1
+
+
+def test_diffrhythm_and_acestep_schema_args() -> None:
+    dr_params = [
+        {"parameter_name": "lrc", "parameter_default": ""},
+        {"parameter_name": "ref_audio_path", "parameter_default": {"url": "https://example.com/default.wav"}},
+        {"parameter_name": "text_prompt", "parameter_default": None},
+        {"parameter_name": "Music_Duration", "parameter_default": 95},
+    ]
+    dr_args = _build_diffrhythm_args(
+        dr_params,
+        lrc_prompt="[00:02.00]Go",
+        text_prompt="Eurodance 138 BPM",
+        target_duration=60,  # below slider minimum -> clamped to 95
+        file_handle_fn=lambda url: f"HANDLE:{url}",
+    )
+    assert dr_args[0] == "[00:02.00]Go"
+    assert dr_args[1] == "HANDLE:https://example.com/default.wav"
+    assert dr_args[2] == "Eurodance 138 BPM"
+    assert dr_args[3] == 95.0
+
+    bp = plan_track(Config(), recent_titles=[], recent_subgenres=[])
+    ace_params = [
+        {
+            "parameter_name": "selected_model",
+            "label": "models",
+            "parameter_default": "acestep-v15-xl-turbo",
+            "python_type": {"type": "Literal['acestep-v15-xl-turbo', 'acestep-v15-turbo']"},
+        },
+        {"parameter_name": "generation_mode", "label": "", "parameter_default": "custom"},
+        {"parameter_name": "param_4", "label": "Prompt", "parameter_default": None},
+        {"parameter_name": "param_5", "label": "Lyrics", "parameter_default": None},
+    ]
+    assert _extract_literal_choices(ace_params[0]) == ["acestep-v15-xl-turbo", "acestep-v15-turbo"]
+    ace_args = _build_acestep_v15_args(ace_params, bp, 120, selected_model="acestep-v15-turbo")
+    assert ace_args[0] == "acestep-v15-turbo"
+    assert ace_args[1] == "custom"
+    assert ace_args[2] == bp.music_prompt
+    assert ace_args[3] == bp.lyrics
 
 
 def test_prompts_config_and_template_rendering() -> None:

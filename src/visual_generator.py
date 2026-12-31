@@ -31,13 +31,23 @@ def _format_flux_prompt(prompt: str, visual_prompts: VisualPrompts) -> str:
     return full_prompt[: visual_prompts.max_prompt_length]
 
 
+def _build_cloudflare_payload(full_prompt: str, steps: int = 4) -> dict[str, object]:
+    # Official @cf/black-forest-labs/flux-1-schnell schema sets additionalProperties: false
+    # and accepts ONLY 'prompt' (1..2048 chars) and 'steps' (1..8). Sending 'seed' returns HTTP 400.
+    return {
+        "prompt": full_prompt[:2048],
+        "steps": max(1, min(8, int(steps))),
+    }
+
+
 def _generate_cloudflare_flux(
     prompt: str,
     config: Config,
     out_path: Path,
-    seed: int,
+    seed: int = 0,
     visual_prompts: VisualPrompts | None = None,
 ) -> Path:
+    del seed  # kept for call compatibility; flux-1-schnell rejects 'seed'
     vp = visual_prompts or load_prompts(config.prompts_file).visual
     url = (
         f"https://api.cloudflare.com/client/v4/accounts/"
@@ -48,13 +58,12 @@ def _generate_cloudflare_flux(
         "Content-Type": "application/json",
     }
     full_prompt = _format_flux_prompt(prompt, vp)
-    payload = {
-        "prompt": full_prompt,
-        "steps": 4,
-        "seed": seed,
-    }
+    payload = _build_cloudflare_payload(full_prompt, steps=4)
     resp = requests.post(url, headers=headers, json=payload, timeout=90)
-    resp.raise_for_status()
+    if not resp.ok:
+        raise RuntimeError(
+            f"Cloudflare HTTP {resp.status_code} for {config.cloudflare_image_model}: {resp.text[:400]}"
+        )
     data = resp.json()
     b64_img = (data.get("result") or {}).get("image") or data.get("image")
     if not b64_img:

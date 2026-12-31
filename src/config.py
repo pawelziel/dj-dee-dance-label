@@ -32,6 +32,12 @@ def _parse_list(value: str | None, default: list[str]) -> list[str]:
     return [item.strip().lower() for item in value.split(",") if item.strip()]
 
 
+def _parse_raw_list(value: str | None, default: list[str]) -> list[str]:
+    if value is None or value.strip() == "":
+        return list(default)
+    return [item.strip() for item in value.split(",") if item.strip()]
+
+
 @dataclass(frozen=True)
 class Config:
     # Google Gemini API (Free Tier)
@@ -59,6 +65,15 @@ class Config:
     hf_token: str = field(default_factory=lambda: os.getenv("HF_TOKEN", "").strip())
     acestep_space: str = field(
         default_factory=lambda: os.getenv("ACESTEP_SPACE", "ACE-Music/Ace-Step-v1.5").strip()
+    )
+    acestep_fallback_spaces: list[str] = field(
+        default_factory=lambda: _parse_raw_list(
+            os.getenv("ACESTEP_FALLBACK_SPACES"),
+            ["multimodalart/Ace-Step-v1.5"],
+        )
+    )
+    acestep_v1_space: str = field(
+        default_factory=lambda: os.getenv("ACESTEP_V1_SPACE", "ACE-Music/ACE-Step").strip()
     )
     diffrhythm_space: str = field(
         default_factory=lambda: os.getenv("DIFFRHYTHM_SPACE", "ASLP-lab/DiffRhythm").strip()

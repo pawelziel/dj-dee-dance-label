@@ -92,33 +92,26 @@ def _generate_via_custom_api(blueprint: TrackBlueprint, config: Config, out_dir:
     return AudioResult(audio_path=str(out_path), duration_seconds=dur, provider="custom", lrc_text=lrc_text)
 
 
-def _generate_via_acestep_space(blueprint: TrackBlueprint, config: Config, out_dir: Path) -> AudioResult:
-    from gradio_client import Client
-
-    logger.info("Connecting to Hugging Face Space: %s", config.acestep_space)
-    kwargs: dict[str, Any] = {"verbose": False}
-    if config.hf_token:
-        kwargs["token"] = config.hf_token
-    client = Client(config.acestep_space, **kwargs)
-
-    info = client.view_api(all_endpoints=True, print_info=False, return_format="dict")
-    endpoint = "/generation_wrapper"
-    ep_info = info.get("named_endpoints", {}).get(endpoint)
-    if not ep_info:
-        raise RuntimeError(f"Endpoint {endpoint} not found on {config.acestep_space}")
-
-    params = ep_info["parameters"]
+def _build_acestep_v15_args(
+    params: list[dict[str, Any]],
+    blueprint: TrackBlueprint,
+    target_duration_seconds: int,
+    selected_model: str | None = None,
+) -> list[Any]:
     args: list[Any] = [p.get("parameter_default") for p in params]
-
-    # Map known ACE-Step v1.5 parameters defensively by both index and label
+    vocal_lang = (
+        blueprint.language
+        if blueprint.language in {"en", "zh", "ja", "ko", "es", "fr", "de", "pt", "ru"}
+        else "en"
+    )
     overrides_by_label = {
         "prompt": blueprint.music_prompt,
         "lyrics": blueprint.lyrics,
         "bpm (optional)": int(blueprint.bpm),
         "key signature (optional)": blueprint.key_signature,
         "time signature (optional)": "4",
-        "vocal language": blueprint.language if blueprint.language in {"en", "zh", "ja", "ko", "es", "fr", "de", "pt", "ru"} else "en",
-        "audio duration (seconds)": float(config.target_duration_seconds),
+        "vocal language": vocal_lang,
+        "audio duration (seconds)": float(target_duration_seconds),
         "batch size": 1,
         "audio format": "mp3",
         "random seed": True,
@@ -128,7 +121,9 @@ def _generate_via_acestep_space(blueprint: TrackBlueprint, config: Config, out_d
     for i, p in enumerate(params):
         label = str(p.get("label") or "").strip().lower()
         pname = str(p.get("parameter_name") or "").strip().lower()
-        if pname == "generation_mode":
+        if pname == "selected_model" and selected_model:
+            args[i] = selected_model
+        elif pname == "generation_mode":
             args[i] = "custom"
         elif pname == "param_4" and args[i] is None:
             args[i] = blueprint.music_prompt
@@ -136,47 +131,213 @@ def _generate_via_acestep_space(blueprint: TrackBlueprint, config: Config, out_d
             args[i] = blueprint.lyrics
         elif label in overrides_by_label:
             args[i] = overrides_by_label[label]
+    return args
+
+
+def _extract_literal_choices(param: dict[str, Any]) -> list[str]:
+    py_type = str((param.get("python_type") or {}).get("type") or "")
+    if not py_type.startswith("Literal[") or not py_type.endswith("]"):
+        return []
+    inner = py_type[len("Literal[") : -1]
+    return [item.strip().strip("'\"") for item in inner.split(",") if item.strip().strip("'\"")]
+
+
+def _run_acestep_v15_space(
+    space_id: str,
+    blueprint: TrackBlueprint,
+    config: Config,
+    out_dir: Path,
+) -> AudioResult:
+    from gradio_client import Client
+
+    logger.info("Connecting to Hugging Face Space: %s", space_id)
+    kwargs: dict[str, Any] = {"verbose": False}
+    if config.hf_token:
+        kwargs["token"] = config.hf_token
+    client = Client(space_id, **kwargs)
+
+    info = client.view_api(all_endpoints=True, print_info=False, return_format="dict")
+    endpoint = "/generation_wrapper"
+    ep_info = info.get("named_endpoints", {}).get(endpoint)
+    if not ep_info:
+        raise RuntimeError(f"Endpoint {endpoint} not found on {space_id}")
+
+    params = ep_info["parameters"]
+    # Try default selected_model first, and if uninitialized, try other advertised models
+    model_candidates: list[str | None] = [None]
+    for p in params:
+        if str(p.get("parameter_name") or "").strip().lower() == "selected_model":
+            default_model = p.get("parameter_default")
+            choices = _extract_literal_choices(p)
+            model_candidates = [default_model] + [m for m in choices if m != default_model]
+            break
+
+    last_err: Exception | None = None
+    for candidate_model in model_candidates:
+        args = _build_acestep_v15_args(
+            params,
+            blueprint,
+            config.target_duration_seconds,
+            selected_model=candidate_model,
+        )
+        logger.info(
+            "Generating '%s' via ACE-Step 1.5 (%s, model=%s, %d BPM, %s, %ds)...",
+            blueprint.title,
+            space_id,
+            candidate_model or "default",
+            blueprint.bpm,
+            blueprint.key_signature,
+            config.target_duration_seconds,
+        )
+        result = client.predict(*args, api_name=endpoint)
+        if not isinstance(result, (list, tuple)) or len(result) < 1:
+            last_err = RuntimeError(f"Unexpected ACE-Step result type: {type(result)}")
+            continue
+
+        audio_fp = _extract_filepath(result[0])
+        if not audio_fp:
+            status = result[10] if len(result) > 10 else "unknown status"
+            last_err = RuntimeError(f"ACE-Step ({space_id}, model={candidate_model}) returned no audio file (status: {status})")
+            logger.warning(str(last_err))
+            if "not fully initialized" in str(status).lower():
+                continue
+            raise last_err
+
+        out_path = _copy_or_download(audio_fp, out_dir, "track_acestep")
+        dur = probe_duration(out_path)
+        if dur < 15.0:
+            raise RuntimeError(f"ACE-Step returned suspiciously short audio ({dur:.1f}s)")
+
+        lrc_text = ""
+        for slot in result[8:]:
+            if isinstance(slot, str) and "[00:" in slot:
+                lrc_text = slot
+                break
+        if not lrc_text:
+            for slot in (result[8] if len(result) > 8 and isinstance(result[8], list) else []):
+                fp = _extract_filepath(slot)
+                if fp and fp.lower().endswith(".lrc") and Path(fp).exists():
+                    lrc_text = Path(fp).read_text(encoding="utf-8", errors="ignore")
+                    break
+
+        logger.info("ACE-Step 1.5 succeeded (%s): %s (%.1fs)", space_id, out_path.name, dur)
+        return AudioResult(audio_path=str(out_path), duration_seconds=dur, provider="acestep", lrc_text=lrc_text)
+
+    raise last_err or RuntimeError(f"ACE-Step ({space_id}) failed for all models")
+
+
+def _generate_via_acestep_v1_space(blueprint: TrackBlueprint, config: Config, out_dir: Path) -> AudioResult:
+    from gradio_client import Client
+
+    space_id = config.acestep_v1_space
+    logger.info("Connecting to ACE-Step v1 Hugging Face Space: %s", space_id)
+    kwargs: dict[str, Any] = {"verbose": False}
+    if config.hf_token:
+        kwargs["token"] = config.hf_token
+    client = Client(space_id, **kwargs)
+
+    info = client.view_api(all_endpoints=True, print_info=False, return_format="dict")
+    endpoint = "/__call__"
+    ep_info = info.get("named_endpoints", {}).get(endpoint)
+    if not ep_info:
+        raise RuntimeError(f"Endpoint {endpoint} not found on {space_id}")
+
+    params = ep_info["parameters"]
+    args: list[Any] = [p.get("parameter_default") for p in params]
+    overrides = {
+        "audio_duration": float(min(240, max(30, config.target_duration_seconds))),
+        "prompt": blueprint.music_prompt,
+        "lyrics": blueprint.lyrics,
+        "infer_step": 40,
+    }
+    for i, p in enumerate(params):
+        pname = str(p.get("parameter_name") or "").strip().lower()
+        if pname in overrides:
+            args[i] = overrides[pname]
 
     logger.info(
-        "Generating '%s' via ACE-Step 1.5 (%d BPM, %s, %ds)...",
+        "Generating '%s' via ACE-Step v1 (%s, %d BPM, %ds)...",
         blueprint.title,
+        space_id,
         blueprint.bpm,
-        blueprint.key_signature,
         config.target_duration_seconds,
     )
     result = client.predict(*args, api_name=endpoint)
-    if not isinstance(result, (list, tuple)) or len(result) < 1:
-        raise RuntimeError(f"Unexpected ACE-Step result type: {type(result)}")
-
-    audio_fp = _extract_filepath(result[0])
+    first_item = result[0] if isinstance(result, (list, tuple)) and result else result
+    audio_fp = _extract_filepath(first_item)
     if not audio_fp:
-        status = result[10] if len(result) > 10 else "unknown status"
-        raise RuntimeError(f"ACE-Step returned no audio file (status: {status})")
+        raise RuntimeError(f"ACE-Step v1 ({space_id}) returned no audio file: {result!r}")
 
-    out_path = _copy_or_download(audio_fp, out_dir, "track_acestep")
+    out_path = _copy_or_download(audio_fp, out_dir, "track_acestep_v1")
     dur = probe_duration(out_path)
     if dur < 15.0:
-        raise RuntimeError(f"ACE-Step returned suspiciously short audio ({dur:.1f}s)")
+        raise RuntimeError(f"ACE-Step v1 returned suspiciously short audio ({dur:.1f}s)")
 
-    lrc_text = ""
-    # Check if any returned text/file slot holds LRC lyrics
-    for slot in result[8:]:
-        if isinstance(slot, str) and "[00:" in slot:
-            lrc_text = slot
-            break
-    if not lrc_text:
-        for slot in (result[8] if len(result) > 8 and isinstance(result[8], list) else []):
-            fp = _extract_filepath(slot)
-            if fp and fp.lower().endswith(".lrc") and Path(fp).exists():
-                lrc_text = Path(fp).read_text(encoding="utf-8", errors="ignore")
-                break
+    logger.info("ACE-Step v1 succeeded: %s (%.1fs)", out_path.name, dur)
+    return AudioResult(audio_path=str(out_path), duration_seconds=dur, provider="acestep_v1")
 
-    logger.info("ACE-Step 1.5 succeeded: %s (%.1fs)", out_path.name, dur)
-    return AudioResult(audio_path=str(out_path), duration_seconds=dur, provider="acestep", lrc_text=lrc_text)
+
+def _generate_via_acestep_space(blueprint: TrackBlueprint, config: Config, out_dir: Path) -> AudioResult:
+    spaces_to_try = [config.acestep_space]
+    for fallback in config.acestep_fallback_spaces:
+        if fallback and fallback not in spaces_to_try:
+            spaces_to_try.append(fallback)
+
+    errors: list[str] = []
+    for space_id in spaces_to_try:
+        try:
+            return _run_acestep_v15_space(space_id, blueprint, config, out_dir)
+        except Exception as exc:
+            errors.append(f"{space_id}: {exc}")
+            logger.warning("ACE-Step 1.5 space '%s' failed: %s", space_id, exc)
+
+    if config.acestep_v1_space:
+        try:
+            return _generate_via_acestep_v1_space(blueprint, config, out_dir)
+        except Exception as exc:
+            errors.append(f"{config.acestep_v1_space}: {exc}")
+            logger.warning("ACE-Step v1 space '%s' failed: %s", config.acestep_v1_space, exc)
+
+    raise RuntimeError(" | ".join(errors))
+
+
+def _build_diffrhythm_args(
+    params: list[dict[str, Any]],
+    *,
+    lrc_prompt: str,
+    text_prompt: str,
+    target_duration: int,
+    file_handle_fn: Any | None = None,
+) -> list[Any]:
+    # DiffRhythm's Gradio slider enforces [95, 285] and uses capitalized 'Music_Duration'.
+    clamped_duration = float(max(95, min(285, int(target_duration))))
+    args: list[Any] = [p.get("parameter_default") for p in params]
+    overrides = {
+        "lrc": lrc_prompt,
+        "text_prompt": text_prompt,
+        "seed": 0,
+        "randomize_seed": True,
+        "steps": 32,
+        "cfg_strength": 4.0,
+        "file_type": "mp3",
+        "odeint_method": "euler",
+        "preference_infer": "speed first",
+        "music_duration": clamped_duration,
+    }
+    for i, p in enumerate(params):
+        pname = str(p.get("parameter_name") or "").strip().lower()
+        if pname in overrides:
+            args[i] = overrides[pname]
+        elif pname == "ref_audio_path":
+            # DiffRhythm's session state defaults to audio-prompt mode; keep a valid file handle.
+            default_val = p.get("parameter_default")
+            if isinstance(default_val, dict) and default_val.get("url") and file_handle_fn is not None:
+                args[i] = file_handle_fn(default_val["url"])
+    return args
 
 
 def _generate_via_diffrhythm_space(blueprint: TrackBlueprint, config: Config, out_dir: Path) -> AudioResult:
-    from gradio_client import Client
+    from gradio_client import Client, handle_file
 
     logger.info("Connecting to Hugging Face Space: %s", config.diffrhythm_space)
     kwargs: dict[str, Any] = {"verbose": False}
@@ -184,9 +345,23 @@ def _generate_via_diffrhythm_space(blueprint: TrackBlueprint, config: Config, ou
         kwargs["token"] = config.hf_token
     client = Client(config.diffrhythm_space, **kwargs)
 
-    # DiffRhythm supports durations up to ~285s; cap to 95s..target for snappy free inference
-    target_dur = min(max(60, config.target_duration_seconds), 150)
+    info = client.view_api(all_endpoints=True, print_info=False, return_format="dict")
+    endpoint = "/infer_music"
+    ep_info = info.get("named_endpoints", {}).get(endpoint)
+    if not ep_info:
+        raise RuntimeError(f"Endpoint {endpoint} not found on {config.diffrhythm_space}")
+
+    # DiffRhythm slider supports 95..285s; cap to 95..150s for reliable free ZeroGPU runtime
+    target_dur = max(95, min(config.target_duration_seconds, 150))
     lrc_prompt = format_lyrics_as_lrc(blueprint.lyrics, float(target_dur))
+
+    args = _build_diffrhythm_args(
+        ep_info["parameters"],
+        lrc_prompt=lrc_prompt,
+        text_prompt=blueprint.music_prompt,
+        target_duration=target_dur,
+        file_handle_fn=handle_file,
+    )
 
     logger.info(
         "Generating '%s' via DiffRhythm (%d BPM, %ds)...",
@@ -194,20 +369,7 @@ def _generate_via_diffrhythm_space(blueprint: TrackBlueprint, config: Config, ou
         blueprint.bpm,
         target_dur,
     )
-    res = client.predict(
-        lrc=lrc_prompt,
-        ref_audio_path=None,
-        text_prompt=blueprint.music_prompt,
-        seed=0,
-        randomize_seed=True,
-        steps=32,
-        cfg_strength=4.0,
-        file_type="mp3",
-        odeint_method="euler",
-        preference_infer="speed first",
-        music_duration=float(target_dur),
-        api_name="/infer_music",
-    )
+    res = client.predict(*args, api_name=endpoint)
     audio_fp = _extract_filepath(res)
     if not audio_fp:
         raise RuntimeError(f"DiffRhythm returned no audio file: {res!r}")
@@ -553,6 +715,8 @@ def generate_music(blueprint: TrackBlueprint, config: Config, out_dir: Path) -> 
                 return _generate_via_custom_api(blueprint, config, out_dir), warnings
             elif provider == "acestep":
                 return _generate_via_acestep_space(blueprint, config, out_dir), warnings
+            elif provider == "acestep_v1":
+                return _generate_via_acestep_v1_space(blueprint, config, out_dir), warnings
             elif provider == "diffrhythm":
                 return _generate_via_diffrhythm_space(blueprint, config, out_dir), warnings
             elif provider == "procedural":
