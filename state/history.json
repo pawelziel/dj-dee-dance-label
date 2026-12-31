@@ -130,5 +130,16 @@
     "audio_provider": "procedural",
     "visual_provider": "procedural-neon",
     "youtube_video_id": "4mR9MdonTlY"
+  },
+  {
+    "timestamp_utc": "2026-12-31T12:31:29.905591+00:00",
+    "title": "Hyperdrive Nation",
+    "subgenre": "Eurodance",
+    "bpm": 135,
+    "key_signature": "G minor",
+    "mood": "euphoric, high-energy, unstoppable",
+    "audio_provider": "procedural",
+    "visual_provider": "procedural-neon",
+    "youtube_video_id": "8EzpDM0WxHA"
   }
 ]
