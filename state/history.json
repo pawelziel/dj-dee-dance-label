@@ -119,5 +119,16 @@
     "audio_provider": "procedural",
     "visual_provider": "procedural-neon",
     "youtube_video_id": "_s--juDzeos"
+  },
+  {
+    "timestamp_utc": "2026-12-31T06:02:44.720549+00:00",
+    "title": "Shadows In Motion",
+    "subgenre": "Slap House",
+    "bpm": 132,
+    "key_signature": "F# minor",
+    "mood": "hypnotic, driving, electric",
+    "audio_provider": "procedural",
+    "visual_provider": "procedural-neon",
+    "youtube_video_id": "4mR9MdonTlY"
   }
 ]
