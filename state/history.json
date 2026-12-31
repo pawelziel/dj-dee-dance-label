@@ -174,5 +174,16 @@
     "audio_provider": "procedural",
     "visual_provider": "procedural-neon",
     "youtube_video_id": "r71_c3dp5kc"
+  },
+  {
+    "timestamp_utc": "2026-12-31T23:50:15.520175+00:00",
+    "title": "Neon Pulse Tonight",
+    "subgenre": "Electro Pop Dance",
+    "bpm": 148,
+    "key_signature": "A minor",
+    "mood": "euphoric high-energy",
+    "audio_provider": "procedural",
+    "visual_provider": "cloudflare-flux",
+    "youtube_video_id": "dDpXlAfDVK0"
   }
 ]
