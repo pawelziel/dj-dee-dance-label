@@ -1,0 +1,182 @@
+# Konfiguracja promptów i szablonów dla autonomicznej wytwórni @DjDeeDance.
+#
+# Placeholdery w pojedynczych nawiasach klamrowych (np. {bpm}, {subgenre})
+# są podstawiane automatycznie przez src/prompts.py.
+# Zwykłe nawiasy JSON ({ "title": ... }) NIE wymagają podwójnego escapowania.
+
+planner:
+  # Dostępne placeholdery:
+  # {channel_handle}, {subgenre}, {bpm}, {key_signature}, {avoid_titles}, {num_scenes}
+  blueprint_template: |
+    You are the executive music producer and creative director for the autonomous Dance/EDM label {channel_handle}.
+    Create ONE brand-new, catchy, original Dance/EDM single blueprint strictly in JSON (no markdown fences, no extra prose).
+
+    Constraints:
+    - Subgenre: {subgenre}
+    - BPM: {bpm} (must be {bpm})
+    - Key signature: {key_signature}
+    - Language of lyrics: English (club/festival anthem style, uplifting, energetic, singable)
+    - Avoid reusing or echoing these recent titles: {avoid_titles}
+    - Lyrics structure MUST fit a ~2 minute radio/club edit with section tags on their own lines:
+      [Verse 1]
+      4 short rhythmic lines
+      [Pre-Chorus]
+      2-4 building lines
+      [Chorus]
+      4 memorable hook lines
+      [Drop]
+      1-2 punchy vocal chop lines
+      [Verse 2]
+      4 lines
+      [Chorus]
+      4 memorable hook lines
+      [Outro]
+      2 fading lines
+    - Include exactly {num_scenes} distinct visual scene prompts in English for FLUX.1 image generation (16:9 cinematic music video frames matching the lyrics and emotional arc: intro, verse, build-up, peak drop, breakdown, finale).
+      IMPORTANT: Do NOT include words, logos, letters, text, or watermarks inside any scene_prompt! Describe lighting, environment, camera angle, neon colors, atmosphere.
+    - Return valid JSON with EXACT keys:
+    {
+      "title": "Short catchy song title (2-4 words, no quotes, no emoji)",
+      "subgenre": "{subgenre}",
+      "bpm": {bpm},
+      "key_signature": "{key_signature}",
+      "mood": "e.g. euphoric, hypnotic, high-energy",
+      "vocal_style": "short description of voice & energy",
+      "visual_theme": "overall music video visual concept",
+      "color_palette": ["#hex1", "#hex2", "#hex3"],
+      "music_prompt": "concise rich style prompt for AI music model (genre, {bpm} BPM, {key_signature}, synths, bassline, four-on-the-floor kick, sidechain, vocal delivery, club mastering)",
+      "lyrics": "full structured lyrics with [Verse 1], [Pre-Chorus], [Chorus], [Drop], [Verse 2], [Chorus], [Outro]",
+      "scene_prompts": ["scene 1...", "scene 2...", ...],
+      "description": "Engaging YouTube description in English (2-3 short lines, mention {bpm} BPM, {subgenre}, AI-generated music & visuals, and {channel_handle}, plus 3-5 hashtags)",
+      "tags": ["dance", "edm", "electronic music", "... up to 12 tags"]
+    }
+
+  subgenres:
+    - Eurodance
+    - Big Room House
+    - Progressive Dance
+    - Future Rave
+    - Trance Anthem
+    - Festival EDM
+    - Uplifting Hands-Up
+    - Melodic Techno-Dance
+    - Slap House
+    - Electro Pop Dance
+
+  keys:
+    - A minor
+    - C minor
+    - D minor
+    - E minor
+    - F minor
+    - G minor
+    - F# minor
+    - B minor
+    - C major
+    - G major
+    - D major
+    - A major
+
+  palettes:
+    - ["#00F5FF", "#FF00AA", "#7B2FFF"]
+    - ["#FF3D81", "#FFD166", "#3A86FF"]
+    - ["#00FF9D", "#00B8FF", "#8B5CF6"]
+    - ["#FF6B00", "#FF006E", "#4CC9F0"]
+    - ["#72EFDD", "#6930C3", "#F72585"]
+
+visual:
+  # Dopisek stylu doklejany do każdego promptu sceny wysyłanego do Cloudflare FLUX.1
+  scene_style_suffix: "ultra vibrant cinematic electronic music video frame, widescreen 16:9 composition, rich atmospheric lighting, high contrast, no text, no watermark, no logos"
+  max_prompt_length: 2000
+
+fallback:
+  titles:
+    - Neon Pulse Tonight
+    - Afterglow Horizon
+    - Midnight Velocity
+    - Electric Heartbeat
+    - Skyline Euphoria
+    - Chasing Starlight
+    - Static Into Gold
+    - Zero Gravity Drop
+    - Ultraviolet Rush
+    - Lights Across The Floor
+    - Heartbeat Overdrive
+    - Break The Silence
+
+  # Dostępny placeholder: {title}
+  lyrics_template: |
+    [Verse 1]
+    City lights are burning blue across the midnight sky
+    Hear the bassline rising up and feel the speakers cry
+    Leave the quiet world behind, tonight we come alive
+    Chasing echoes on the floor at one hundred miles high
+
+    [Pre-Chorus]
+    Hands up higher, sparks begin to fall
+    Feel the static breaking through the wall
+
+    [Chorus]
+    {title}, burning through the dark
+    Every heartbeat lighting up a spark
+    Spin the lasers till the morning breaks
+    We own the rhythm that the bassline makes
+
+    [Drop]
+    Feel the rush, don't let go
+    Turn it up, let it glow
+
+    [Verse 2]
+    Reflections dancing on the glass in ultraviolet rain
+    Every synth wave pulls us close and washes out the pain
+    Strobes are painting silver wings above the moving crowd
+    Say the name into the night and sing it twice as loud
+
+    [Chorus]
+    {title}, burning through the dark
+    Every heartbeat lighting up a spark
+    Spin the lasers till the morning breaks
+    We own the rhythm that the bassline makes
+
+    [Outro]
+    Fading into sunrise gold
+    Hold the beat, never fold
+
+  scene_prompts:
+    - "wide aerial night shot of a futuristic neon metropolis skyline with glowing rain-slick boulevards, cyan and magenta volumetric fog, ultra detailed cinematic photography"
+    - "silhouette of an energetic electronic music DJ booth illuminated by sweeping cyan laser beams inside a massive futuristic glass warehouse club, hazy atmosphere, wide shot"
+    - "dynamic tunnel of glowing geometric light arches rushing forward in deep violet and electric pink, cyberpunk motion blur, photorealistic lighting"
+    - "massive festival crowd with hands raised bathed in golden strobe flares and turquoise lasers cutting through dense stage smoke, dramatic low angle"
+    - "dreamy slow-motion reflection of glowing neon skyscrapers on calm dark ocean waves under starry aurora sky, rich blues and magentas, wide cinematic frame"
+    - "radiant sunrise breaking over a futuristic coastal skyline above fading festival lights and glowing clouds, warm amber and electric cyan contrast, cinematic wide shot"
+    - "macro shot of glowing translucent equalizer crystals vibrating with light particles in dark studio space, vibrant neon spectrum lighting, shallow depth of field"
+    - "lone silhouetted dancer standing on a mirror-wet rooftop overlooking a glittering cyberpunk skyline surrounded by floating glowing embers, moody cinematic shot"
+
+  # Dostępne placeholdery: {subgenre}, {bpm}, {key_signature}
+  music_prompt_template: "High-energy {subgenre}, {bpm} BPM, {key_signature}, four-on-the-floor punchy kick drum, sidechained supersaw chords, rolling acid-tinged bassline, soaring uplifting lead melody, crispy offbeat hi-hats, cinematic build-up risers, explosive festival drop, clean energetic pop-dance vocals, loud club master, stereo wide"
+
+  # Dostępne placeholdery: {title}, {subgenre}, {subgenre_hashtag}, {bpm}, {key_signature}, {channel_handle}
+  description_template: |
+    {title} — Original AI-generated {subgenre} anthem at {bpm} BPM ({key_signature}).
+    Music, lyrics, and visuals autonomously produced for {channel_handle}.
+
+    Contains synthetic AI-generated audio and visuals.
+    #EDM #DanceMusic #{subgenre_hashtag} #AI #DjDeeDance
+
+  # Dostępne placeholdery: {subgenre_lower}, {bpm}
+  tags_template:
+    - "edm"
+    - "dance music"
+    - "{subgenre_lower}"
+    - "{bpm} bpm"
+    - "club music"
+    - "festival anthem"
+    - "electronic music"
+    - "ai music"
+    - "dj dee"
+    - "workout music"
+    - "party mix"
+
+  # Dopisek dodawany gdy Gemini nie wspomni o AI w opisie.
+  # Dostępny placeholder: {channel_handle}
+  ai_disclosure_footer: "\n\nAI-generated Dance/EDM track & visuals for {channel_handle}."

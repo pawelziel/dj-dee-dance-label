@@ -105,6 +105,7 @@ class Config:
     dry_run: bool = field(default_factory=lambda: _parse_bool(os.getenv("DRY_RUN"), False))
     output_dir: Path = field(default_factory=lambda: Path(os.getenv("OUTPUT_DIR", "output")))
     history_file: Path = field(default_factory=lambda: Path(os.getenv("HISTORY_FILE", "state/history.json")))
+    prompts_file: Path = field(default_factory=lambda: Path(os.getenv("PROMPTS_FILE", "config/prompts.yaml")))
 
     @property
     def has_cloudflare(self) -> bool:

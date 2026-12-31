@@ -81,6 +81,7 @@ jobs:
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           YOUTUBE_PRIVACY_STATUS: ${{ vars.YOUTUBE_PRIVACY_STATUS || 'public' }}
           YOUTUBE_CHANNEL_HANDLE: ${{ vars.YOUTUBE_CHANNEL_HANDLE || '@DjDeeDance' }}
+          PROMPTS_FILE: ${{ vars.PROMPTS_FILE || 'config/prompts.yaml' }}
 
           # Dry-run control (schedule always publishes; manual dispatch defaults to dry_run=true)
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}

@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 from .config import Config
 from .models import TrackBlueprint
+from .prompts import VisualPrompts, load_prompts
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +26,19 @@ def _hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
     return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
 
 
-def _generate_cloudflare_flux(prompt: str, config: Config, out_path: Path, seed: int) -> Path:
+def _format_flux_prompt(prompt: str, visual_prompts: VisualPrompts) -> str:
+    full_prompt = f"{prompt}, {visual_prompts.scene_style_suffix}"
+    return full_prompt[: visual_prompts.max_prompt_length]
+
+
+def _generate_cloudflare_flux(
+    prompt: str,
+    config: Config,
+    out_path: Path,
+    seed: int,
+    visual_prompts: VisualPrompts | None = None,
+) -> Path:
+    vp = visual_prompts or load_prompts(config.prompts_file).visual
     url = (
         f"https://api.cloudflare.com/client/v4/accounts/"
         f"{config.cloudflare_account_id}/ai/run/{config.cloudflare_image_model}"
@@ -34,12 +47,9 @@ def _generate_cloudflare_flux(prompt: str, config: Config, out_path: Path, seed:
         "Authorization": f"Bearer {config.cloudflare_api_token}",
         "Content-Type": "application/json",
     }
-    full_prompt = (
-        f"{prompt}, ultra vibrant cinematic electronic music video frame, "
-        "widescreen 16:9 composition, rich atmospheric lighting, high contrast, no text, no watermark, no logos"
-    )
+    full_prompt = _format_flux_prompt(prompt, vp)
     payload = {
-        "prompt": full_prompt[:2000],
+        "prompt": full_prompt,
         "steps": 4,
         "seed": seed,
     }
@@ -145,13 +155,14 @@ def generate_scenes(blueprint: TrackBlueprint, config: Config, out_dir: Path) ->
     warnings: list[str] = []
     paths: list[Path] = []
     cf_ok = 0
+    visual_prompts = load_prompts(config.prompts_file).visual if config.has_cloudflare else None
 
     for idx, prompt in enumerate(blueprint.scene_prompts):
         out_path = scenes_dir / f"scene_{idx:02d}.jpg"
         if config.has_cloudflare:
             try:
                 seed = random.randint(1, 2_000_000_000)
-                _generate_cloudflare_flux(prompt, config, out_path, seed=seed)
+                _generate_cloudflare_flux(prompt, config, out_path, seed=seed, visual_prompts=visual_prompts)
                 paths.append(out_path)
                 cf_ok += 1
                 continue

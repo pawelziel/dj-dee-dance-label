@@ -7,11 +7,12 @@ from pathlib import Path
 
 from src.audio_analysis import analyze_audio, build_lyric_timeline, format_lyrics_as_lrc, parse_lrc
 from src.config import Config
-from src.lyrics_planner import plan_track
+from src.lyrics_planner import _build_prompt, plan_track
 from src.music_generator import _generate_procedural_edm
+from src.prompts import load_prompts, render_template
 from src.state import HistoryStore
 from src.video_renderer import render_music_video, render_thumbnail
-from src.visual_generator import generate_scenes
+from src.visual_generator import _format_flux_prompt, generate_scenes
 from src.youtube_uploader import build_youtube_title
 
 
@@ -19,6 +20,34 @@ def test_config_and_bpm_bounds() -> None:
     cfg = Config()
     assert 130 <= cfg.bpm_min <= cfg.bpm_max <= 165
     assert cfg.youtube_category_id == "10"
+    assert cfg.prompts_file == Path("config/prompts.yaml")
+
+
+def test_prompts_config_and_template_rendering() -> None:
+    prompts = load_prompts("config/prompts.yaml")
+    rendered = _build_prompt(
+        prompts=prompts,
+        bpm=138,
+        subgenre="Eurodance",
+        key_signature="A minor",
+        num_scenes=4,
+        recent_titles=["Old Track"],
+        channel_handle="@DjDeeDance",
+    )
+    assert "Eurodance" in rendered
+    assert "138" in rendered
+    assert "Old Track" in rendered
+    assert '"title":' in rendered
+    assert "{bpm}" not in rendered
+    assert "{subgenre}" not in rendered
+
+    # Literal JSON braces remain intact when not listed as known placeholder keys
+    assert render_template('{"custom": "{val}", "other": "{keep}"}', val="ok") == '{"custom": "ok", "other": "{keep}"}'
+
+    flux_prompt = _format_flux_prompt("neon stage", prompts.visual)
+    assert flux_prompt.startswith("neon stage, ")
+    assert len(flux_prompt) <= prompts.visual.max_prompt_length
+    assert prompts.visual.scene_style_suffix in flux_prompt
 
 
 def test_lrc_roundtrip() -> None:

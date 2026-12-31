@@ -80,8 +80,16 @@ python -m src.main --dry-run --duration 30 --providers procedural
 pytest -q
 ```
 
+## ✏️ Edycja promptów
+
+Wszystkie prompty (szablon dla Gemini, podgatunki, tonacje, palety kolorów, dopisek stylu dla FLUX.1 oraz szablony fallbackowe) znajdują się w pliku [`config/prompts.yaml`](config/prompts.yaml). Możesz go edytować bezpośrednio na GitHubie — bez zmian w kodzie Pythona.
+
+Aby użyć innego pliku promptów, ustaw zmienną środowiskową / GitHub Variable `PROMPTS_FILE` (domyślnie `config/prompts.yaml`).
+
 ## 📁 Struktura projektu
 
+- `config/prompts.yaml` — zewnętrzna konfiguracja wszystkich promptów, szablonów, stylów, tonacji i palet
+- `src/prompts.py` — loader, walidacja i bezpieczne podstawianie placeholderów dla `config/prompts.yaml`
 - `src/lyrics_planner.py` — Gemini Free Tier planner (słowa, styl, BPM 130–150, scenopis FLUX)
 - `src/music_generator.py` — hybrydowy generator audio (`custom` → `ACE-Step 1.5` → `DiffRhythm` → `procedural EDM`)
 - `src/audio_analysis.py` — analiza energii basu, spektrum FFT oraz synchronizacja LRC
