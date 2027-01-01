@@ -218,5 +218,16 @@
     "audio_provider": "procedural",
     "visual_provider": "cloudflare-flux",
     "youtube_video_id": "SaIfaMX8628"
+  },
+  {
+    "timestamp_utc": "2027-01-01T23:58:51.772068+00:00",
+    "title": "Supernova Glow",
+    "subgenre": "Electro Pop Dance",
+    "bpm": 150,
+    "key_signature": "G major",
+    "mood": "euphoric, high-energy, uplifting",
+    "audio_provider": "procedural",
+    "visual_provider": "cloudflare-flux",
+    "youtube_video_id": "fcahBLdTQbg"
   }
 ]
