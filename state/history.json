@@ -185,5 +185,16 @@
     "audio_provider": "procedural",
     "visual_provider": "cloudflare-flux",
     "youtube_video_id": "dDpXlAfDVK0"
+  },
+  {
+    "timestamp_utc": "2027-01-01T01:34:29.900179+00:00",
+    "title": "Titanium Wave",
+    "subgenre": "Big Room House",
+    "bpm": 146,
+    "key_signature": "F# minor",
+    "mood": "euphoric, massive, high-energy festival anthem",
+    "audio_provider": "procedural",
+    "visual_provider": "hybrid-flux-procedural",
+    "youtube_video_id": "mbD-wIBvR60"
   }
 ]
