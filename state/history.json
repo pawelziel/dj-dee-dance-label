@@ -196,5 +196,16 @@
     "audio_provider": "procedural",
     "visual_provider": "hybrid-flux-procedural",
     "youtube_video_id": "mbD-wIBvR60"
+  },
+  {
+    "timestamp_utc": "2027-01-01T09:58:40.424374+00:00",
+    "title": "Golden Slumber",
+    "subgenre": "Slap House",
+    "bpm": 135,
+    "key_signature": "A major",
+    "mood": "euphoric, hypnotic, high-energy",
+    "audio_provider": "procedural",
+    "visual_provider": "cloudflare-flux",
+    "youtube_video_id": "DFNGw7RlF10"
   }
 ]
