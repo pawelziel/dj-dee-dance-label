@@ -207,5 +207,16 @@
     "audio_provider": "procedural",
     "visual_provider": "cloudflare-flux",
     "youtube_video_id": "DFNGw7RlF10"
+  },
+  {
+    "timestamp_utc": "2027-01-01T18:23:19.688729+00:00",
+    "title": "Voltage Rush",
+    "subgenre": "Festival EDM",
+    "bpm": 139,
+    "key_signature": "F# minor",
+    "mood": "euphoric, high-energy, explosive",
+    "audio_provider": "procedural",
+    "visual_provider": "cloudflare-flux",
+    "youtube_video_id": "SaIfaMX8628"
   }
 ]
