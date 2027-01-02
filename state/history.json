@@ -229,5 +229,16 @@
     "audio_provider": "procedural",
     "visual_provider": "cloudflare-flux",
     "youtube_video_id": "fcahBLdTQbg"
+  },
+  {
+    "timestamp_utc": "2027-01-02T06:56:52.066751+00:00",
+    "title": "Rage The Floor",
+    "subgenre": "Big Room House",
+    "bpm": 146,
+    "key_signature": "A minor",
+    "mood": "euphoric, high-energy, explosive festival anthem",
+    "audio_provider": "procedural",
+    "visual_provider": "cloudflare-flux",
+    "youtube_video_id": "XFJjZZCJQ34"
   }
 ]
